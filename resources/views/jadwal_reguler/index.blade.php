@@ -5,6 +5,7 @@
     <title>Kelola Jadwal Reguler</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
     <style>
         body {
@@ -84,10 +85,20 @@
             background: #dee6f5;
         }
 
+        /* USER PROFILE DROPDOWN */
         .user-info {
             display: flex;
             align-items: center;
             gap: 10px;
+            position: relative;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+
+        .user-info:hover {
+            background: #e9f2ff;
         }
 
         .user-info img {
@@ -95,6 +106,42 @@
             height: 40px;
             border-radius: 50%;
             border: 2px solid #0d6efd;
+        }
+
+        .profile-popup {
+            position: absolute;
+            top: 55px;
+            right: 0;
+            width: 230px;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            display: none;
+            z-index: 999;
+        }
+
+        .profile-popup .popup-header {
+            text-align: center;
+            padding: 15px;
+        }
+
+        .profile-popup .popup-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid #0d6efd;
+        }
+
+        .popup-item {
+            display: block;
+            padding: 10px 15px;
+            color: #333;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .popup-item:hover {
+            background: #f0f4ff;
         }
 
         /* TABLE */
@@ -128,16 +175,29 @@
 </head>
 <body>
 
-<!-- SIDEBAR -->
 <div class="sidebar">
     <h4>Admin Panel</h4>
-    <a href="/dashboard"><i class="bi bi-speedometer2"></i> Dashboard</a>
-    <a href="/ruang"><i class="bi bi-building"></i> Kelola Ruangan</a>
-    <a href="{{ route('jadwal_reguler.index') }}" class="active"><i class="bi bi-calendar-week"></i> Kelola Jadwal</a>
-    <a href="/peminjaman"><i class="bi bi-journal-check"></i> Kelola Peminjaman</a>
-    <a href="/users"><i class="bi bi-people"></i> Kelola User</a>
-    <a href="/history"><i class="bi bi-clock-history"></i> History</a>
-    <a href="/logout" class="text-light"><i class="bi bi-box-arrow-right"></i> Logout</a>
+    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+        <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a href="{{ route('ruang.index') }}" class="{{ request()->routeIs('ruang.*') ? 'active' : '' }}">
+        <i class="bi bi-building"></i> Kelola Ruangan
+    </a>
+    <a href="{{ route('jadwal_reguler.index') }}" class="{{ request()->routeIs('jadwal_reguler.*') ? 'active' : '' }}">
+        <i class="bi bi-calendar-week"></i> Kelola Jadwal
+    </a>
+    <a href="{{ route('peminjaman.admin.index') }}" class="{{ request()->routeIs('peminjaman.admin.*') ? 'active' : '' }}">
+        <i class="bi bi-journal-check"></i> Kelola Peminjaman
+    </a>
+    <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.*') ? 'active' : '' }}">
+        <i class="bi bi-people"></i> Kelola User
+    </a>
+    <a href="{{ route('laporan.index') }}" class="{{ request()->routeIs('laporan.*') ? 'active' : '' }}">
+        <i class="bi bi-file-earmark-text"></i> Laporan
+    </a>
+    <a href="{{ route('peminjaman.admin.history') }}" class="{{ request()->routeIs('peminjaman.admin.history') ? 'active' : '' }}">
+        <i class="bi bi-clock-history"></i> History
+    </a>
 </div>
 
 <!-- MAIN CONTENT -->
@@ -145,14 +205,34 @@
     <div class="topbar">
         <h3 class="fw-bold text-primary">Kelola Jadwal Reguler</h3>
         <div class="d-flex align-items-center gap-4">
-            <div class="search-box">
-                <input type="text" placeholder="Search here">
-            </div>
-            <div class="user-info">
+            <form action="{{ route('jadwal_reguler.index') }}" method="GET" class="search-box">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari hari/ruang/kegiatan">
+            </form>
+
+            {{-- PROFILE DROPDOWN --}}
+            <div class="user-info" id="userMenuToggle">
                 <img src="https://ui-avatars.com/api/?name={{ auth()->user()->name }}" alt="user">
                 <div>
                     <strong>{{ auth()->user()->name }}</strong><br>
                     <small class="text-muted">Admin</small>
+                </div>
+
+                <div id="profileDropdown" class="profile-popup">
+                    <div class="popup-header">
+                        <img src="https://ui-avatars.com/api/?name={{ auth()->user()->name }}" alt="User" class="popup-avatar">
+                        <h6 class="mt-2 mb-0 fw-semibold">{{ auth()->user()->name }}</h6>
+                        <small class="text-muted">{{ auth()->user()->email }}</small>
+                    </div>
+                    <hr class="my-2">
+                    <a href="{{ route('profile.show') }}" class="popup-item">
+                        <i class="bi bi-person-circle"></i> Lihat Profil
+                    </a>
+                    <form action="{{ route('logout') }}" method="POST" class="m-0">
+                        @csrf
+                        <button type="submit" class="popup-item w-100 border-0 bg-transparent text-start text-danger">
+                            <i class="bi bi-box-arrow-right"></i> Logout
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -211,6 +291,23 @@
         </table>
     </div>
 </div>
+
+<script>
+$(document).ready(function () {
+    const dropdown = $('#profileDropdown');
+
+    $('#userMenuToggle').on('click', function (e) {
+        e.stopPropagation();
+        dropdown.fadeToggle(150);
+    });
+
+    $(document).on('click', function (e) {
+        if (!$(e.target).closest('#userMenuToggle, #profileDropdown').length) {
+            dropdown.fadeOut(150);
+        }
+    });
+});
+</script>
 
 </body>
 </html>

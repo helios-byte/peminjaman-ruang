@@ -12,18 +12,22 @@ class PeminjamController extends Controller
     {
         $userId = auth()->id();
 
-        $total = \App\Models\Peminjaman::where('user_id', $userId)->count();
-        $pending = \App\Models\Peminjaman::where('user_id', $userId)
-            ->where('status', 'pending')->count();
-        $disetujui = \App\Models\Peminjaman::where('user_id', $userId)
-            ->where('status', 'disetujui')->count();
-        $ditolak = \App\Models\Peminjaman::where('user_id', $userId)
-            ->where('status', 'ditolak')->count();
+        $total = Peminjaman::where('user_id', $userId)->count();
+        $pending = Peminjaman::where('user_id', $userId)->where('status', 'pending')->count();
+        $disetujui = Peminjaman::where('user_id', $userId)->where('status', 'disetujui')->count();
+        $ditolak = Peminjaman::where('user_id', $userId)->where('status', 'ditolak')->count();
 
-        $latestPeminjaman = \App\Models\Peminjaman::where('user_id', $userId)
+        $latestPeminjaman = Peminjaman::where('user_id', $userId)
             ->with('ruang')
             ->latest()
             ->take(5)
+            ->get();
+
+        // 🔹 Tambahan jadwal booking (semua yang disetujui)
+        $jadwalBooking = Peminjaman::where('status', 'disetujui')
+            ->with('ruang')
+            ->orderBy('tanggal', 'asc')
+            ->orderBy('jam_mulai', 'asc')
             ->get();
 
         return view('dashboard.peminjam', compact(
@@ -31,23 +35,36 @@ class PeminjamController extends Controller
             'pending',
             'disetujui',
             'ditolak',
-            'latestPeminjaman'
+            'latestPeminjaman',
+            'jadwalBooking'
         ));
     }
 
+    public function jadwalBooking()
+    {
+        $jadwalBooking = Peminjaman::where('status', 'disetujui')
+            ->with('ruang')
+            ->orderBy('tanggal', 'asc')
+            ->orderBy('jam_mulai', 'asc')
+            ->get();
+
+        return view('peminjam.jadwal_booking', compact('jadwalBooking'));
+    }
+
+    
     public function index()
     {
         $peminjamans = Peminjaman::where('user_id', auth()->id())
             ->with('ruang')
             ->latest()
-            ->paginate(10);
+            ->get();
 
         return view('peminjam.peminjaman.index', compact('peminjamans'));
     }
 
     public function ajukan()
     {
-        $ruangs = Ruang::all(); // penting untuk dikirim ke view
+        $ruangs = Ruang::all();
         return view('peminjam.ajukan', compact('ruangs'));
     }
 

@@ -84,25 +84,49 @@ class PeminjamanApiController extends Controller
 
         $data = [
             'user' => $user,
-            'total_peminjaman' => \App\Models\Peminjaman::count(),
-            'pending' => \App\Models\Peminjaman::where('status', 'pending')->count(),
+            'total_peminjaman' => Peminjaman::where('user_id', $user->id)->count(),
+            'pending' => Peminjaman::where('user_id', $user->id)->where('status', 'pending')->count(),
+            'disetujui' => Peminjaman::where('user_id', $user->id)->where('status', 'disetujui')->count(),
+            'ditolak' => Peminjaman::where('user_id', $user->id)->where('status', 'ditolak')->count(),
         ];
 
         return response()->json(['status' => true, 'data' => $data]);
     }
 
     /**
-     * History for API
+     * History untuk API (semua riwayat user login)
      */
     public function history(Request $request)
     {
         $user = $request->user();
 
-        $history = \App\Models\Peminjaman::where('user_id', $user->id)
-            ->with('ruang')
-            ->latest()
-            ->get();
+        $history = Peminjaman::with('ruang')
+            ->where('user_id', $user->id)
+            ->orderBy('created_at', 'desc')
+            ->get(['id', 'ruang_id', 'tanggal', 'jam_mulai', 'jam_selesai', 'keperluan', 'status']);
 
-        return response()->json(['status' => true, 'data' => $history]);
+        return response()->json([
+            'success' => true,
+            'data' => $history
+        ]);
+    }
+
+    /**
+     * 🔹 Riwayat khusus user login (untuk endpoint /api/peminjam/riwayat-saya)
+     */
+    public function riwayatSaya(Request $request)
+    {
+        $user = $request->user();
+
+        $peminjaman = Peminjaman::with('ruang')
+            ->where('user_id', $user->id)
+            ->orderBy('tanggal', 'desc')
+            ->get(['id', 'ruang_id', 'tanggal', 'jam_mulai', 'jam_selesai', 'keperluan', 'status']);
+
+        return response()->json([
+            'success' => true,
+            'user' => $user->only(['id', 'name', 'email']),
+            'data' => $peminjaman
+        ]);
     }
 }

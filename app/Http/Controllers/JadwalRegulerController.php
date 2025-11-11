@@ -8,17 +8,33 @@ use Illuminate\Http\Request;
 
 class JadwalRegulerController extends Controller
 {
-    public function index()
-    {
-        $jadwals = JadwalReguler::with('ruang')->get();
-        
-        // Return different views based on user role
-        if (auth()->user()->role === 'admin') {
-            return view('jadwal_reguler.index', compact('jadwals'));
-        }
-        
-        return view('petugas.jadwal.index', compact('jadwals'));
+   public function index(Request $request)
+{
+    $query = JadwalReguler::with('ruang')->latest();
+
+    if ($request->has('search') && $request->search != '') {
+        $search = $request->search;
+        $query->where('hari', 'LIKE', '%' . $search . '%')
+              ->orWhere('kegiatan', 'LIKE', '%' . $search . '%')
+              ->orWhereHas('ruang', function ($q) use ($search) {
+                  $q->where('nama_ruang', 'LIKE', '%' . $search . '%');
+              });
     }
+
+    $jadwals = $query->paginate(10)->withQueryString();
+
+    if (auth()->user()->role === 'admin') {
+        return view('jadwal_reguler.index', compact('jadwals'));
+    }
+
+    return view('petugas.jadwal.index', compact('jadwals'));
+}
+
+public function jadwalPeminjam()
+{
+    $jadwalReguler = \App\Models\JadwalReguler::with('ruang')->get();
+    return view('peminjam.jadwal_reguler', compact('jadwalReguler'));
+}
 
     public function create()
     {
@@ -96,5 +112,18 @@ class JadwalRegulerController extends Controller
         return redirect()->route($redirectRoute)
                         ->with('success', 'Jadwal berhasil dihapus');
     }
+    public function searchJadwal(Request $request)
+{
+    $keyword = $request->input('q');
+
+    $jadwals = JadwalReguler::where('hari', 'like', "%$keyword%")
+        ->orWhereHas('ruang', function ($query) use ($keyword) {
+            $query->where('nama_ruang', 'like', "%$keyword%");
+        })
+        ->orWhere('kegiatan', 'like', "%$keyword%")
+        ->get();
+
+    return view('peminjam.jadwal_reguler', compact('jadwals'));
+}
 
 }

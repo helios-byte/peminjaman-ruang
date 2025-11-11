@@ -16,6 +16,6 @@ class Ruang extends Model
         'kapasitas',
         'lokasi',
         'status',
-        'foto'
+
     ];
 }

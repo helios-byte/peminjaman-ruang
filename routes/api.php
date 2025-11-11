@@ -5,27 +5,33 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\PeminjamanApiController;
 use App\Http\Controllers\Api\RuangController;
+use App\Http\Controllers\Api\JadwalController;
 
-
+// 🔹 Public routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+// 🔹 Protected routes (wajib login pakai token)
 Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/profile', function (Request $request) {
-        return $request->user();
+
+    // Authenticated user
+    Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
+    Route::get('/profile', fn(Request $request) => $request->user());
+
+    // 🔹 Jadwal reguler
+    Route::get('/jadwal', [JadwalController::class, 'apiIndex']);
+
+    // 🔹 Ruang
+    Route::get('/ruang', [RuangController::class, 'index']);
+
+    // 🔹 API khusus peminjam
+    Route::prefix('peminjam')->group(function () {
+        Route::get('/dashboard', [PeminjamanApiController::class, 'dashboard']);
+        Route::post('/peminjaman', [PeminjamanApiController::class, 'store']);
+        Route::get('/jadwal', [PeminjamanApiController::class, 'jadwal']);
+        Route::get('/history', [PeminjamanApiController::class, 'history']);
+
+        // 🔹 Tambahan baru: history khusus user login
+        Route::get('/riwayat-saya', [PeminjamanApiController::class, 'riwayatSaya']);
     });
-
-
-
-Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/peminjam/dashboard', [PeminjamanApiController::class, 'dashboard']);
-    Route::post('/peminjam/peminjaman', [PeminjamanApiController::class, 'store']);
-    Route::get('/peminjam/jadwal', [PeminjamanApiController::class, 'jadwal']);
-    Route::get('/peminjam/history', [PeminjamanApiController::class, 'history']);
-Route::middleware('auth:sanctum')->get('/ruang', [RuangController::class, 'index']);
-
 });
-
-});
-

@@ -8,11 +8,28 @@ use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    public function index()
-    {
-        $users = User::all();
-        return view('users.index', compact('users'));
+   public function index(Request $request)
+{
+    $query = User::query();
+
+    if ($request->has('search') && $request->search != '') {
+        $search = $request->search;
+        $query->where('name', 'like', "%{$search}%")
+              ->orWhere('email', 'like', "%{$search}%")
+              ->orWhere('role', 'like', "%{$search}%");
     }
+
+    $users = $query->get();
+
+    // Jika permintaan dari AJAX, kirim partial HTML (tbody saja)
+    if ($request->ajax()) {
+        $html = view('users.partials.user_table', compact('users'))->render();
+        return response()->json(['html' => $html]);
+    }
+
+    return view('users.index', compact('users'));
+}
+
 
     public function create()
     {
@@ -42,7 +59,6 @@ class UserController extends Controller
     {
         return view('users.edit', compact('user'));
     }
-
 
     public function update(Request $request, User $user)
     {

@@ -8,16 +8,27 @@ use Illuminate\Support\Facades\Storage;
 
 class RuangController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $ruangs = Ruang::all();
+        $query = Ruang::latest();
+
+        // Feature Search
+        if ($request->has('search') && $request->search !== '') {
+            $search = $request->search;
+            $query->where('kode_ruang', 'LIKE', '%'.$search.'%')
+                  ->orWhere('nama_ruang', 'LIKE', '%'.$search.'%')
+                  ->orWhere('lokasi', 'LIKE', '%'.$search.'%');
+        }
+
+        $ruangs = $query->paginate(10)->withQueryString();
+
         return view('ruang.index', compact('ruangs'));
     }
 
     public function create()
-    {
-        return view('ruang.create');
-    }
+{
+    return view('ruang.create');
+}
 
     public function store(Request $request)
     {
@@ -27,14 +38,10 @@ class RuangController extends Controller
             'kapasitas' => 'required|integer',
             'lokasi' => 'nullable',
             'status' => 'required',
-            'foto' => 'nullable|image|max:2048'
         ]);
 
         $data = $request->all();
 
-        if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('ruangs', 'public');
-        }
         Ruang::create($request->except('_token'));
 
         return redirect()->route('ruang.index')->with('success', 'Ruangan berhasil ditambahkan');
@@ -53,28 +60,18 @@ class RuangController extends Controller
             'kapasitas' => 'required|integer',
             'lokasi' => 'nullable',
             'status' => 'required',
-            'foto' => 'nullable|image|max:2048'
         ]);
 
         $data = $request->all();
-
-        if ($request->hasFile('foto')) {
-            if ($ruang->foto) {
-                Storage::disk('public')->delete($ruang->foto);
-            }
-            $data['foto'] = $request->file('foto')->store('ruangs', 'public');
-        }
 
         $ruang->update($data);
 
         return redirect()->route('ruang.index')->with('success', 'Ruangan berhasil diperbarui');
     }
 
+
     public function destroy(Ruang $ruang)
     {
-        if ($ruang->foto) {
-            Storage::disk('public')->delete($ruang->foto);
-        }
         $ruang->delete();
         return redirect()->route('ruang.index')->with('success', 'Ruangan berhasil dihapus');
     }

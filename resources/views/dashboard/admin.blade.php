@@ -5,6 +5,7 @@
     <title>Dashboard Admin</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
 
     <style>
         body {
@@ -18,6 +19,7 @@
             background: linear-gradient(180deg, #0d6efd, #1e3a8a);
             color: #fff;
             position: fixed;
+            z-index: 1000;
             width: 230px;
             top: 0;
             left: 0;
@@ -59,8 +61,17 @@
 
         /* ===== MAIN CONTENT ===== */
         .main-content {
-            margin-left: 230px;
-            padding: 30px;
+            margin-left: 250px; /* beri ruang cukup agar tidak tertutup sidebar */
+            padding: 30px 40px;
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 992px) {
+            .main-content {
+                margin-left: 70px; /* bila sidebar disembunyikan */
+                padding: 20px;
+            }
         }
 
         /* ===== TOPBAR ===== */
@@ -69,6 +80,7 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 30px;
+            flex-wrap: wrap;
         }
 
         .search-box input {
@@ -88,6 +100,14 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+
+        .user-info:hover {
+            background: #e9f2ff;
         }
 
         .user-info img {
@@ -111,7 +131,7 @@
 
         .card-stat:hover {
             transform: translateY(-4px);
-            box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+            box-shadow: 0 8px 18px rgba(13, 110, 253, 0.2);
         }
 
         .card-stat .icon {
@@ -140,11 +160,22 @@
             border-radius: 12px;
             box-shadow: 0 3px 6px rgba(0,0,0,0.05);
             padding: 20px;
+            overflow-x: auto; /* agar tabel tidak keluar layar */
+        }
+
+        .table {
+            min-width: 850px; /* biar tabel tidak terlalu sempit */
         }
 
         .table th {
             background: #e9f2ff;
             color: #1e3a8a;
+            font-weight: 600;
+        }
+
+        .table td, .table th {
+            padding: 10px 12px;
+            vertical-align: middle;
         }
 
         .btn-outline-blue {
@@ -157,10 +188,62 @@
             color: #fff;
         }
 
-        @media (max-width: 768px) {
-            .sidebar { position: relative; width: 100%; height: auto; }
-            .main-content { margin-left: 0; }
+        /* ===== PROFIL POPUP ===== */
+        .profile-popup {
+            position: absolute;
+            top: 70px;
+            right: 30px;
+            width: 230px;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            display: none;
+            animation: fadeIn 0.25s ease;
+            z-index: 999;
         }
+
+        .profile-popup .popup-header {
+            padding: 15px 10px 5px;
+            text-align: center;
+        }
+
+        .profile-popup .popup-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid #0d6efd;
+        }
+
+        .profile-popup .popup-body {
+            display: flex;
+            flex-direction: column;
+            padding: 10px 0;
+        }
+
+        .profile-popup .popup-item {
+            padding: 10px 18px;
+            color: #1e293b;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .profile-popup .popup-item i {
+            margin-right: 8px;
+            font-size: 16px;
+        }
+
+        .profile-popup .popup-item:hover {
+            background: #e9f2ff;
+            color: #0d6efd;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
     </style>
 </head>
 <body>
@@ -177,34 +260,57 @@
     <a href="{{ route('jadwal_reguler.index') }}" class="{{ request()->routeIs('jadwal_reguler.*') ? 'active' : '' }}">
         <i class="bi bi-calendar-week"></i> Kelola Jadwal
     </a>
-    <a href="{{ route('admin.peminjaman.index') }}" class="{{ request()->routeIs('admin.peminjaman.*') ? 'active' : '' }}">
+    <a href="{{ route('peminjaman.admin.index') }}" class="{{ request()->routeIs('peminjaman.admin.*') ? 'active' : '' }}">
         <i class="bi bi-journal-check"></i> Kelola Peminjaman
     </a>
     <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.*') ? 'active' : '' }}">
         <i class="bi bi-people"></i> Kelola User
     </a>
-    <a href="{{ route('petugas.history') }}" class="{{ request()->routeIs('petugas.history') ? 'active' : '' }}">
+    <a href="{{ route('laporan.index') }}" class="{{ request()->routeIs('laporan.*') ? 'active' : '' }}">
+        <i class="bi bi-file-earmark-text"></i> Laporan
+    </a>
+    <a href="{{ route('peminjaman.admin.history') }}" class="{{ request()->routeIs('peminjaman.admin.history') ? 'active' : '' }}">
         <i class="bi bi-clock-history"></i> History
     </a>
-    <a href="{{ route('logout') }}" class="text-light">
-        <i class="bi bi-box-arrow-right"></i> Logout
-    </a>
 </div>
-
 
 <!-- MAIN CONTENT -->
 <div class="main-content">
     <div class="topbar">
         <h3 class="fw-bold text-primary">Dashboard</h3>
-        <div class="d-flex align-items-center gap-4">
+        <div class="d-flex align-items-center gap-4 flex-wrap">
             <div class="search-box">
-                <input type="text" placeholder="Search here">
+                <input type="text" id="searchInput" placeholder="Cari peminjaman..." autocomplete="off">
             </div>
-            <div class="user-info">
+
+            <!-- USER INFO -->
+            <div class="user-info position-relative" id="userMenuToggle">
                 <img src="https://ui-avatars.com/api/?name={{ auth()->user()->name }}" alt="user">
                 <div>
                     <strong>{{ auth()->user()->name }}</strong><br>
                     <small class="text-muted">Admin</small>
+                </div>
+
+                <!-- DROPDOWN PROFIL -->
+                <div id="profileDropdown" class="profile-popup">
+                    <div class="popup-header">
+                        <img src="https://ui-avatars.com/api/?name={{ auth()->user()->name }}" alt="User" class="popup-avatar">
+                        <h6 class="mt-2 mb-0 fw-semibold">{{ auth()->user()->name }}</h6>
+                        <small class="text-muted">{{ auth()->user()->email }}</small>
+                    </div>
+                    <hr class="my-2">
+                    <div class="popup-body">
+                        <a href="{{ route('profile.show') }}" class="popup-item">
+                            <i class="bi bi-person-circle"></i> Lihat Profil
+                        </a>
+                      <form method="POST" action="{{ route('logout') }}" id="logoutForm">
+    @csrf
+    <button type="submit" class="popup-item text-danger w-100 border-0 bg-transparent text-start">
+        <i class="bi bi-box-arrow-right me-2"></i> Logout
+    </button>
+</form>
+
+                    </div>
                 </div>
             </div>
         </div>
@@ -252,13 +358,13 @@
 
     <!-- TABLE -->
     <div class="table-container">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="fw-semibold text-primary">Peminjaman Terbaru</h5>
-            <a href="/peminjaman" class="btn btn-sm btn-outline-blue fw-semibold">Lihat Semua</a>
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+            <h5 class="fw-semibold text-primary mb-2 mb-md-0">Peminjaman Terbaru</h5>
+            <a href="{{ route('peminjaman.admin.index') }}" class="btn btn-sm btn-outline-blue fw-semibold">Lihat Semua</a>
         </div>
-        <table class="table table-hover align-middle">
+        <table class="table table-hover align-middle text-center">
             <thead>
-                <tr class="text-center">
+                <tr>
                     <th>#</th>
                     <th>Peminjam</th>
                     <th>Ruang</th>
@@ -267,9 +373,9 @@
                     <th>Status</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="peminjamanTableBody">
                 @forelse($latestPeminjaman as $p)
-                    <tr class="text-center">
+                    <tr>
                         <td>{{ $loop->iteration }}</td>
                         <td>{{ $p->user->name }}</td>
                         <td>{{ $p->ruang->nama_ruang }}</td>
@@ -283,7 +389,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="text-center text-muted">Belum ada data peminjaman</td>
+                        <td colspan="6" class="text-muted">Belum ada data peminjaman</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -291,5 +397,56 @@
     </div>
 </div>
 
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function () {
+    const dropdown = $('#profileDropdown');
+
+    $('#userMenuToggle').on('click', function (e) {
+        e.stopPropagation();
+        dropdown.fadeToggle(150);
+    });
+
+    $(document).on('click', function (e) {
+        if (!$(e.target).closest('#userMenuToggle, #profileDropdown').length) {
+            dropdown.fadeOut(150);
+        }
+    });
+
+    // AJAX Search
+    $('#searchInput').on('keyup', function () {
+        let query = $(this).val();
+        $.ajax({
+            url: "{{ route('admin.search') }}",
+            method: 'GET',
+            data: { q: query },
+            success: function (data) {
+                let rows = '';
+                if (data.length > 0) {
+                    data.forEach((p, index) => {
+                        let statusClass = p.status === 'disetujui' ? 'success' :
+                                          p.status === 'ditolak' ? 'danger' : 'warning';
+                        rows += `
+                            <tr class="animate__animated animate__fadeIn text-center">
+                                <td>${index + 1}</td>
+                                <td>${p.user.name}</td>
+                                <td>${p.ruang.nama_ruang}</td>
+                                <td>${p.tanggal}</td>
+                                <td>${p.jam_mulai} - ${p.jam_selesai}</td>
+                                <td><span class="badge bg-${statusClass}">${p.status}</span></td>
+                            </tr>`;
+                    });
+                } else {
+                    rows = `<tr><td colspan="6" class="text-muted">Tidak ada hasil ditemukan</td></tr>`;
+                }
+                $('#peminjamanTableBody').html(rows);
+            },
+            error: function () {
+                $('#peminjamanTableBody').html('<tr><td colspan="6" class="text-danger">Terjadi kesalahan.</td></tr>');
+            }
+        });
+    });
+});
+</script>
 </body>
 </html>

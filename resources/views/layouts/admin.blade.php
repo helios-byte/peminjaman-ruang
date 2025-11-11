@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <title>@yield('title', 'Dashboard Admin')</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
     <style>
         body {
@@ -125,15 +127,27 @@
     <div class="sidebar">
         <div>
             <div class="brand">Accusoft</div>
-            <a href="/dashboard" class="{{ request()->is('dashboard') ? 'active' : '' }}">Dashboard</a>
-            <a href="/ruang" class="{{ request()->is('ruang*') ? 'active' : '' }}">Kelola Ruangan</a>
-            <a href="{{ route('jadwal_reguler.index') }}" class="{{ request()->is('jadwal_reguler*') ? 'active' : '' }}">Kelola Jadwal</a>
-            <a href="/peminjaman" class="{{ request()->is('peminjaman*') ? 'active' : '' }}">Kelola Peminjaman</a>
-            <a href="{{ route('admin.users.index') }}" class="active"><i class="bi bi-people"></i> Kelola User</a>
-            <a href="/history" class="{{ request()->is('history*') ? 'active' : '' }}">History</a>
+            <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                <i class="bi bi-speedometer2"></i> Dashboard
+            </a>
+            <a href="{{ route('ruang.index') }}" class="{{ request()->routeIs('ruang.*') ? 'active' : '' }}">
+                <i class="bi bi-building"></i> Kelola Ruangan
+            </a>
+            <a href="{{ route('jadwal_reguler.index') }}" class="{{ request()->routeIs('jadwal_reguler.*') ? 'active' : '' }}">
+                <i class="bi bi-calendar-week"></i> Kelola Jadwal
+            </a>
+            <a href="{{ route('peminjaman.admin.index') }}" class="{{ request()->is('admin/peminjaman*') ? 'active' : '' }}">Kelola Peminjaman</a>
+            <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.*') ? 'active' : '' }}">
+                <i class="bi bi-people"></i> Kelola User
+            </a>
+            <a href="{{ route('peminjaman.admin.history') }}" class="{{ request()->routeIs('peminjaman.admin.history') ? 'active' : '' }}">
+                <i class="bi bi-clock-history"></i> History
+            </a>
         </div>
         <div>
-            <a href="/logout" class="text-center text-light mb-3">Logout</a>
+            <a href="{{ route('logout') }}" class="text-center text-light mb-3">
+                <i class="bi bi-box-arrow-right"></i> Logout
+            </a>
         </div>
     </div>
 
@@ -154,5 +168,6 @@
         </footer>
     </div>
 
+    @yield('scripts')
 </body>
 </html>

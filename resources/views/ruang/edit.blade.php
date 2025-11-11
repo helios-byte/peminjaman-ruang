@@ -39,15 +39,6 @@
                         <option value="NOT AVAILABLE" {{ $ruang->status == 'NOT AVAILABLE' ? 'selected' : '' }}>NOT AVAILABLE</option>
                     </select>
                 </div>
-                <div class="mb-3">
-                    <label for="foto" class="form-label">Foto</label>
-                    <input type="file" name="foto" class="form-control">
-                    @if($ruang->foto)
-                        <p class="mt-2">
-                            <img src="{{ asset('storage/'.$ruang->foto) }}" width="120" class="rounded">
-                        </p>
-                    @endif
-                </div>
 
                 <button type="submit" class="btn btn-warning">Update</button>
                 <a href="{{ route('ruang.index') }}" class="btn btn-secondary">Kembali</a>

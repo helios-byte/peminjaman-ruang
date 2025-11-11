@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Peminjaman;
-use App\Models\Ruang;
-use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 class PetugasController extends Controller
@@ -35,17 +33,39 @@ class PetugasController extends Controller
     }
 
     /**
-     * History peminjaman (disetujui & ditolak)
+     * History peminjaman berdasarkan petugas yang memproses
+     * dengan filter status
      */
-    public function history()
-    {
-        $history = Peminjaman::with(['user', 'ruang'])
-            ->whereIn('status', ['disetujui', 'ditolak'])
-            ->orderByDesc('updated_at')
-            ->get();
+   // app/Http/Controllers/PetugasController.php
 
-        return view('petugas.history', compact('history'));
+public function history(Request $request)
+{
+    // ambil status dari query string, default 'all'
+    $status = $request->query('status', 'all');
+
+    // base query: hanya status disetujui atau ditolak, dan diproses oleh petugas ini
+    $query = Peminjaman::with(['user', 'ruang', 'processedBy'])
+        ->whereIn('status', ['disetujui', 'ditolak'])
+        ->where('processed_by', Auth::id())
+        ->orderByDesc('updated_at');
+
+    // jika ingin melihat salah satu status spesifik, apply filter
+    if ($status !== 'all') {
+        // validasi sederhana supaya tidak ada injection atau nilai aneh
+        if (in_array($status, ['disetujui', 'ditolak'])) {
+            $query->where('status', $status);
+        } else {
+            // jika status tidak valid, kembalikan semua (atau bisa throw 404)
+            $status = 'all';
+        }
     }
+
+    $history = $query->get();
+
+    // kirimkan juga $status supaya view bisa menandai dropdown aktif
+    return view('petugas.history', compact('history', 'status'));
+}
+
 
     /**
      * Menyetujui peminjaman
@@ -53,7 +73,10 @@ class PetugasController extends Controller
     public function approve($id)
     {
         $peminjaman = Peminjaman::findOrFail($id);
-        $peminjaman->update(['status' => 'disetujui']);
+        $peminjaman->update([
+            'status' => 'disetujui',
+            'processed_by' => Auth::id(),
+        ]);
 
         return redirect()->back()->with('success', 'Peminjaman telah disetujui.');
     }
@@ -64,7 +87,10 @@ class PetugasController extends Controller
     public function reject($id)
     {
         $peminjaman = Peminjaman::findOrFail($id);
-        $peminjaman->update(['status' => 'ditolak']);
+        $peminjaman->update([
+            'status' => 'ditolak',
+            'processed_by' => Auth::id(),
+        ]);
 
         return redirect()->back()->with('error', 'Peminjaman telah ditolak.');
     }

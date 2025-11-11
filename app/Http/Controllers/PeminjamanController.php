@@ -10,26 +10,28 @@ use App\Models\Ruang;
 class PeminjamanController extends Controller
 {
     /**
-     * 🔹 Tampilkan daftar semua peminjaman (untuk admin/petugas)
+     * 🔹 Form & daftar peminjaman oleh peminjam (user)
      */
-    public function index()
-    {
-        // Ambil semua data peminjaman beserta relasi user & ruang
-        $peminjamans = Peminjaman::with(['user', 'ruang'])
-            ->latest()
-            ->get();
+   public function indexPeminjam()
+{
+    $ruangan = Ruang::all();
+    $peminjamans = Peminjaman::where('user_id', Auth::id())
+        ->with('ruang')
+        ->latest()
+        ->get();
 
-        if (auth()->user()->role === 'admin') {
-            return view('peminjaman.index', compact('peminjamans'));
-        }
-        
-        return view('petugas.peminjaman.index', compact('peminjamans'));
-    }
+    return view('peminjam.peminjaman.index', compact('ruangan', 'peminjamans'));
+}
 
-    /**
-     * 🔹 Simpan pengajuan dari peminjam (user)
-     */
-    public function store(Request $request)
+public function ajukan($ruang_id = null)
+{
+    $ruangs = Ruang::all();
+    $selectedRuang = $ruang_id ? Ruang::find($ruang_id) : null;
+    return view('peminjam.ajukan', compact('ruangs', 'selectedRuang'));
+}
+
+
+public function store(Request $request)
 {
     $request->validate([
         'ruang_id'    => 'required|exists:ruangs,id',
@@ -58,86 +60,132 @@ class PeminjamanController extends Controller
         'keperluan'   => $request->keperluan,
         'status'      => 'pending',
     ]);
-        return redirect()->route('peminjam.ajukan')->with('success', 'Peminjaman berhasil diajukan dan menunggu persetujuan.');
-    }
+
+    // ✅ Kembali ke halaman index (karena ajukan sudah selesai)
+    return redirect()->route('peminjam.peminjaman.index')
+        ->with('success', 'Pengajuan peminjaman berhasil dikirim!');
+}
 
     /**
-     * 🔹 Approve pengajuan
+     * 🔹 Daftar semua peminjaman (untuk admin / petugas)
+     */
+    public function index(Request $request)
+    {
+        $query = Peminjaman::with(['user', 'ruang'])->latest();
+
+        // Filter status
+        if ($request->status && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+
+        // Pencarian (id, user, ruang)
+        if ($request->has('search') && $request->search != '') {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('id', 'LIKE', '%' . $search . '%')
+                    ->orWhereHas('user', function ($q) use ($search) {
+                        $q->where('name', 'LIKE', '%' . $search . '%');
+                    })
+                    ->orWhereHas('ruang', function ($q) use ($search) {
+                        $q->where('nama_ruang', 'LIKE', '%' . $search . '%');
+                    });
+            });
+        }
+
+        $peminjamans = $query->get();
+
+        if (auth()->user()->role === 'admin') {
+            return view('peminjaman.admin.index', compact('peminjamans'));
+        }
+
+        return view('petugas.peminjaman.index', compact('peminjamans'));
+    }
+public function search(Request $request)
+{
+    $query = $request->get('q'); // Ambil query dari AJAX
+
+    $results = Peminjaman::with(['user', 'ruang'])
+        ->where(function ($qBuilder) use ($query) {
+            $qBuilder->whereHas('user', function ($q) use ($query) {
+                $q->where('name', 'LIKE', "%{$query}%");
+            })
+            ->orWhereHas('ruang', function ($q) use ($query) {
+                $q->where('nama_ruang', 'LIKE', "%{$query}%");
+            })
+            ->orWhere('tanggal', 'LIKE', "%{$query}%");
+        })
+        ->latest()
+        ->take(10)
+        ->get();
+
+    // Kirim data JSON ke AJAX
+    return response()->json($results);
+}
+
+    /**
+     * 🔹 Setujui peminjaman
      */
     public function approve($id)
     {
         $peminjaman = Peminjaman::findOrFail($id);
-        $peminjaman->update(['status' => 'disetujui']);
+        $peminjaman->update([
+            'status' => 'disetujui',
+            'processed_by' => Auth::id(),
+        ]);
 
-        if (auth()->user()->role === 'admin') {
-            return redirect()->route('admin.peminjaman.index')->with('success', 'Peminjaman disetujui.');
-        }
-        return redirect()->route('petugas.peminjaman.index')->with('success', 'Peminjaman disetujui.');
+        return redirect()->back()->with('success', 'Peminjaman disetujui.');
     }
 
     /**
-     * 🔹 Reject pengajuan
+     * 🔹 Tolak peminjaman
      */
     public function reject($id)
     {
         $peminjaman = Peminjaman::findOrFail($id);
-        $peminjaman->update(['status' => 'ditolak']);
+        $peminjaman->update([
+            'status' => 'ditolak',
+            'processed_by' => Auth::id(),
+        ]);
 
-        if (auth()->user()->role === 'admin') {
-            return redirect()->route('admin.peminjaman.index')->with('success', 'Peminjaman ditolak.');
-        }
-        return redirect()->route('petugas.peminjaman.index')->with('success', 'Peminjaman ditolak.');
+        return redirect()->back()->with('error', 'Peminjaman ditolak.');
     }
 
     /**
-     * 🔹 History semua peminjaman
+     * 🔹 History peminjaman (admin/petugas/peminjam)
      */
     public function history(Request $request)
     {
         $user = auth()->user();
-        $query = \App\Models\Peminjaman::with(['user', 'ruang'])->latest();
+        $status = $request->query('status', 'all');
 
-        // Filter berdasarkan role
-        if ($user->role === 'admin' || $user->role === 'petugas') {
-            // Admin/Petugas melihat semua peminjaman yang sudah diputuskan
-            $query->whereIn('status', ['disetujui', 'ditolak']);
+        $query = Peminjaman::with(['user', 'ruang', 'processedBy'])
+            ->whereIn('status', ['disetujui', 'ditolak'])
+            ->orderByDesc('updated_at');
 
-            // Filter berdasarkan status jika ada
-            if ($request->status && $request->status !== 'all') {
-                $query->where('status', $request->status);
-            }
-
-            $history = $query->paginate(10);
-
-            // Export PDF jika diminta
-            if ($request->has('export')) {
-                // TODO: Implement PDF export
-                // return $this->exportToPDF($history);
-            }
-
-            // Return view sesuai role
-            if ($user->role === 'admin') {
-                return view('peminjaman.history', compact('history'));
-            }
-            
-            return view('petugas.history.index', compact('history'));
+        if ($status !== 'all' && in_array($status, ['disetujui', 'ditolak'])) {
+            $query->where('status', $status);
         }
 
-        // Peminjam hanya melihat peminjaman mereka sendiri
-        $history = $query->where('user_id', $user->id)
-                        ->paginate(10);
+        if (in_array($user->role, ['admin', 'petugas'])) {
+            $history = $query->get();
 
-        return view('peminjam.history', ['latestPeminjaman' => $history]);
+            if ($user->role === 'admin') {
+                return view('peminjaman.admin.history', compact('history', 'status'));
+            }
+
+            return view('petugas.history', compact('history', 'status'));
+        }
+
+        $history = $query->where('user_id', $user->id)->get();
+        return view('peminjam.history', compact('history', 'status'));
     }
 
     /**
-     * Show regular schedule (jadwal) view — delegate to the existing view used by peminjam
+     * 🔹 Jadwal reguler
      */
     public function jadwal()
     {
         $jadwals = \App\Models\JadwalReguler::with('ruang')->get();
-
         return view('peminjam.jadwal_reguler', compact('jadwals'));
     }
-
 }

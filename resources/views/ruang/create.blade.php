@@ -37,10 +37,6 @@
                         <option value="NOT AVAILABLE">NOT AVAILABLE</option>
                     </select>
                 </div>
-                <div class="mb-3">
-                    <label for="foto" class="form-label">Foto (opsional)</label>
-                    <input type="file" name="foto" class="form-control">
-                </div>
                 <button type="submit" class="btn btn-success">Simpan</button>
                 <a href="{{ route('ruang.index') }}" class="btn btn-secondary">Kembali</a>
             </form>

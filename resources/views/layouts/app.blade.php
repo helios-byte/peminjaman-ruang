@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="id">
 <head>
@@ -6,24 +7,41 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        body {
+        /* ===== RESET & GLOBAL ===== */
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
             font-family: 'Poppins', sans-serif;
             background: #f0f4f8;
+            overflow-x: hidden; /* hilangkan scroll horizontal */
+        }
+
+        body {
+            display: flex;
         }
 
         /* ===== SIDEBAR ===== */
         .sidebar {
-            height: 100vh;
+            width: 230px;
             background: linear-gradient(180deg, #0d6efd, #1e3a8a);
             color: #fff;
-            position: fixed;
-            width: 230px;
-            top: 0;
-            left: 0;
             padding: 25px 0;
             border-top-right-radius: 15px;
             border-bottom-right-radius: 15px;
             box-shadow: 3px 0 10px rgba(0, 0, 0, 0.15);
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            overflow-y: auto;
         }
 
         .sidebar h4 {
@@ -58,8 +76,11 @@
 
         /* ===== MAIN CONTENT ===== */
         .main-content {
-            margin-left: 230px;
+            margin-left: 230px; /* beri ruang agar tidak tertutup sidebar */
+            flex: 1;
             padding: 30px;
+            min-height: 100vh;
+            overflow-x: hidden;
         }
 
         /* ===== TOPBAR ===== */
@@ -160,6 +181,7 @@
             border-radius: 12px;
             box-shadow: 0 3px 6px rgba(0,0,0,0.05);
             padding: 20px;
+            overflow-x: auto;
         }
 
         .table th {
@@ -167,20 +189,57 @@
             color: #1e3a8a;
         }
 
-        @media (max-width: 768px) {
-            .sidebar { position: relative; width: 100%; height: auto; }
-            .main-content { margin-left: 0; }
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 992px) {
+            body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                border-radius: 0;
+                box-shadow: none;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
         }
     </style>
 </head>
 <body>
-<div class="container-fluid">
-    <div class="row">
+    <div class="sidebar">
+        <h4>Peminjam Panel</h4>
+        <a href="{{ route('peminjam.dashboard') }}" class="{{ request()->routeIs('peminjam.dashboard') ? 'active' : '' }}">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="{{ route('peminjam.peminjaman.index') }}" class="{{ request()->routeIs('peminjam.peminjaman.*') ? 'active' : '' }}">
+            <i class="bi bi-journal-plus"></i> Peminjaman Ruang
+        </a>
+        <a href="{{ route('peminjam.jadwal_reguler') }}" class="{{ request()->routeIs('peminjam.jadwal_reguler') ? 'active' : '' }}">
+            <i class="bi bi-calendar-week"></i> Lihat Jadwal
+        </a>
+        <a href="{{ route('peminjam.history') }}" class="{{ request()->routeIs('peminjam.history') ? 'active' : '' }}">
+            <i class="bi bi-clock-history"></i> History
+        </a>
+    </div>
+
+    <div class="main-content">
+        {{-- 🔹 TOPBAR --}}
+        @include('partials.topbar')
+
+        {{-- 🔹 ISI HALAMAN --}}
         @yield('content')
     </div>
-</div>
 
-<!-- Scripts -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 </body>
+
 </html>

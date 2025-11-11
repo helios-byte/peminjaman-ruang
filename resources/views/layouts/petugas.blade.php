@@ -1,206 +1,185 @@
 <!doctype html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <title>@yield('title', 'Petugas Panel')</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Poppins', sans-serif;
-            background: #f0f4f8;
-        }
+  <meta charset="UTF-8">
+  <title>@yield('title', 'Petugas Panel')</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
-        /* ===== SIDEBAR ===== */
-        .sidebar {
-            height: 100vh;
-            background: linear-gradient(180deg, #0d6efd, #1e3a8a);
-            color: #fff;
-            position: fixed;
-            width: 230px;
-            top: 0;
-            left: 0;
-            padding: 25px 0;
-            border-top-right-radius: 15px;
-            border-bottom-right-radius: 15px;
-            box-shadow: 3px 0 10px rgba(0, 0, 0, 0.15);
-        }
+  <style>
+    body { font-family: 'Poppins', sans-serif; background: #f0f4f8; }
 
-        .sidebar h4 {
-            font-weight: 700;
-            text-align: center;
-            margin-bottom: 30px;
-        }
+    /* SIDEBAR */
+    .sidebar {
+      height: 100vh; background: linear-gradient(180deg, #0d6efd, #1e3a8a); color: #fff;
+      position: fixed; width: 230px; top: 0; left: 0; padding: 25px 0;
+      border-top-right-radius: 15px; border-bottom-right-radius: 15px;
+      box-shadow: 3px 0 10px rgba(0, 0, 0, 0.15);
+    }
+    .sidebar h4 { font-weight: 700; text-align: center; margin-bottom: 30px; }
+    .sidebar a {
+      color: #e2e8f0; display: flex; align-items: center; padding: 12px 25px;
+      font-weight: 500; text-decoration: none; transition: 0.3s;
+      border-left: 4px solid transparent; border-radius: 8px;
+    }
+    .sidebar a i { margin-right: 10px; font-size: 18px; }
+    .sidebar a:hover, .sidebar a.active {
+      background: rgba(255, 255, 255, 0.15);
+      border-left: 4px solid #fff; color: #fff;
+    }
 
-        .sidebar a {
-            color: #e2e8f0;
-            display: flex;
-            align-items: center;
-            padding: 12px 25px;
-            font-weight: 500;
-            text-decoration: none;
-            transition: 0.3s;
-            border-left: 4px solid transparent;
-        }
+    /* MAIN */
+    .main-content { margin-left: 230px; padding: 30px; }
 
-        .sidebar a i {
-            margin-right: 10px;
-            font-size: 18px;
-        }
+    /* TOPBAR */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 30px; flex-wrap: wrap; gap: 15px;
+    }
 
-        .sidebar a:hover,
-        .sidebar a.active {
-            background: rgba(255, 255, 255, 0.15);
-            border-left: 4px solid #ffffff;
-            border-radius: 8px;
-            color: #fff;
-        }
+    /* SEARCH BAR */
+    .search-box {
+      position: relative; flex: 1; max-width: 400px;
+    }
+    .search-box input {
+      width: 100%; padding: 8px 40px 8px 15px;
+      border-radius: 20px; border: 1px solid #d1d5db;
+      transition: 0.3s; font-size: 14px;
+    }
+    .search-box input:focus {
+      outline: none; box-shadow: 0 0 0 3px rgba(13,110,253,0.15);
+      border-color: #0d6efd;
+    }
+    .search-box i {
+      position: absolute; right: 15px; top: 50%;
+      transform: translateY(-50%); color: #6b7280;
+    }
 
-        /* ===== MAIN CONTENT ===== */
-        .main-content {
-            margin-left: 230px;
-            padding: 30px;
-        }
+    /* USER PROFILE */
+    .user-info {
+      display: flex; align-items: center; gap: 10px; position: relative;
+      cursor: pointer; padding: 6px 10px; border-radius: 8px; transition: 0.3s;
+    }
+    .user-info:hover { background: #e9f2ff; }
+    .user-info img {
+      width: 40px; height: 40px; border-radius: 50%; border: 2px solid #0d6efd;
+    }
 
-        /* ===== TOPBAR ===== */
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-        }
+    .profile-popup {
+      position: absolute; top: 55px; right: 0; width: 230px;
+      background: #ffffff; border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      display: none; z-index: 999;
+    }
+    .profile-popup .popup-header {
+      text-align: center; padding: 15px;
+    }
+    .profile-popup .popup-avatar {
+      width: 60px; height: 60px; border-radius: 50%;
+      border: 2px solid #0d6efd;
+    }
+    .popup-item {
+      display: block; padding: 10px 15px; color: #333;
+      text-decoration: none; transition: 0.2s;
+    }
+    .popup-item:hover { background: #f0f4ff; }
 
-        .search-box {
-            position: relative;
-            background: #f8f9fa;
-            border-radius: 50px;
-            padding: 6px 15px;
-            display: flex;
-            align-items: center;
-            width: 300px;
-            transition: all 0.3s;
-        }
-
-        .search-box:focus-within {
-            background: #fff;
-            box-shadow: 0 0 0 2px #e2e8f0;
-        }
-
-        .search-box i {
-            color: #6c757d;
-            margin-right: 8px;
-        }
-
-        .search-box input {
-            border: none;
-            background: transparent;
-            padding: 5px;
-            width: 100%;
-        }
-
-        .search-box input:focus {
-            outline: none;
-        }
-
-        .vr {
-            height: 40px;
-            color: #dee2e6;
-        }
-
-        .user-info {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 5px 10px;
-            border-radius: 50px;
-            transition: all 0.3s;
-        }
-
-        .user-info:hover {
-            background: #f8f9fa;
-        }
-
-        .user-info img {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-
-        .user-info .badge {
-            font-weight: 500;
-            padding: 5px 10px;
-            font-size: 11px;
-        }
-
-        /* ===== TABLE CONTAINER ===== */
-        .table-container {
-            background: #fff;
-            border-radius: 12px;
-            box-shadow: 0 3px 6px rgba(0,0,0,0.05);
-            padding: 20px;
-        }
-
-        .table th {
-            background: #e9f2ff;
-            color: #1e3a8a;
-        }
-
-        /* ===== CARD STAT ===== */
-        .card-stat {
-            background: #fff;
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 3px 6px rgba(0,0,0,0.05);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            transition: transform 0.2s ease;
-        }
-
-        .card-stat:hover {
-            transform: translateY(-5px);
-        }
-
-        .card-stat h3 {
-            color: #1e3a8a;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-
-        .card-stat p {
-            color: #64748b;
-            margin: 0;
-        }
-
-        .card-stat .icon {
-            width: 48px;
-            height: 48px;
-            background: #e9f2ff;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            color: #0d6efd;
-        }
-
-        @media (max-width: 768px) {
-            .sidebar {
-                position: relative;
-                width: 100%;
-                height: auto;
-            }
-            .main-content {
-                margin-left: 0;
-            }
-        }
-    </style>
+    @media (max-width: 768px) {
+      .sidebar { position: relative; width: 100%; height: auto; }
+      .main-content { margin-left: 0; padding: 20px; }
+      .topbar { flex-direction: column; align-items: stretch; }
+      .search-box { width: 100%; }
+    }
+  </style>
 </head>
 <body>
-@yield('content')
 
-<!-- Scripts -->
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <h4>Petugas Panel</h4>
+  <a href="{{ route('petugas.dashboard') }}" class="{{ request()->routeIs('petugas.dashboard') ? 'active' : '' }}">
+    <i class="bi bi-speedometer2"></i> Dashboard
+  </a>
+  <a href="{{ route('petugas.jadwal.index') }}" class="{{ request()->routeIs('petugas.jadwal.*') ? 'active' : '' }}">
+    <i class="bi bi-calendar-week"></i> Kelola Jadwal
+  </a>
+  <a href="{{ route('petugas.peminjaman.index') }}" class="{{ request()->routeIs('petugas.peminjaman.*') ? 'active' : '' }}">
+    <i class="bi bi-journal-check"></i> Kelola Peminjaman
+  </a>
+  <a href="{{ route('laporan.index') }}" class="{{ request()->routeIs('laporan.*') ? 'active' : '' }}">
+    <i class="bi bi-file-earmark-text"></i> Laporan
+  </a>
+  <a href="{{ route('petugas.history') }}" class="{{ request()->routeIs('petugas.history') ? 'active' : '' }}">
+    <i class="bi bi-clock-history"></i> History
+  </a>
+</div>
+
+<!-- MAIN -->
+<div class="main-content">
+  <div class="topbar">
+    <h3 class="fw-bold text-primary mb-0">@yield('title')</h3>
+
+    <!-- SEARCH -->
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Cari data...">
+      <i class="bi bi-search"></i>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="user-info" id="userMenuToggle">
+      <img src="https://ui-avatars.com/api/?name={{ auth()->user()->name }}" alt="user">
+      <div>
+        <strong>{{ auth()->user()->name }}</strong><br>
+        <small class="text-muted">Petugas</small>
+      </div>
+
+      <div id="profileDropdown" class="profile-popup">
+        <div class="popup-header">
+          <img src="https://ui-avatars.com/api/?name={{ auth()->user()->name }}" alt="User" class="popup-avatar">
+          <h6 class="mt-2 mb-0 fw-semibold">{{ auth()->user()->name }}</h6>
+          <small class="text-muted">{{ auth()->user()->email }}</small>
+        </div>
+        <hr class="my-2">
+        <a href="{{ route('profile.show') }}" class="popup-item">
+          <i class="bi bi-person-circle"></i> Lihat Profil
+        </a>
+        <form action="{{ route('logout') }}" method="POST" class="m-0">
+          @csrf
+          <button type="submit" class="popup-item w-100 border-0 bg-transparent text-start text-danger">
+            <i class="bi bi-box-arrow-right"></i> Logout
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {{-- MAIN CONTENT --}}
+  @yield('content')
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+$(document).ready(function () {
+  const dropdown = $('#profileDropdown');
+  $('#userMenuToggle').on('click', function (e) {
+    e.stopPropagation();
+    dropdown.fadeToggle(150);
+  });
+  $(document).on('click', function (e) {
+    if (!$(e.target).closest('#userMenuToggle, #profileDropdown').length) {
+      dropdown.fadeOut(150);
+    }
+  });
+
+  // Optional: Simple client-side search filter (if used with tables)
+  $('#searchInput').on('keyup', function () {
+    const value = $(this).val().toLowerCase();
+    $('table tbody tr').filter(function () {
+      $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+    });
+  });
+});
+</script>
 </body>
 </html>

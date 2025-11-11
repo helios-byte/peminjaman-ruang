@@ -19,6 +19,7 @@ class Peminjaman extends Model
         'jam_selesai',
         'keperluan',
         'status',
+        'processed_by',
     ];
 
     public function user()
@@ -29,6 +30,10 @@ class Peminjaman extends Model
     public function ruang()
 {
     return $this->belongsTo(Ruang::class, 'ruang_id');
+}
+public function processedBy()
+{
+    return $this->belongsTo(User::class, 'processed_by');
 }
 
 }
